@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lumière — Image Gallery</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600&family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0f0f0f;
+      --surface:   #1a1a1a;
+      --border:    #2a2a2a;
+      --amber:     #d4a853;
+      --amber-dim: #a07830;
+      --text:      #f0ece4;
+      --muted:     #888;
+      --radius:    4px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 28px 48px;
+      border-bottom: 1px solid var(--border);
+    }
+    .logo {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 26px;
+      font-weight: 300;
+      letter-spacing: .12em;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .logo span { color: var(--amber); }
+    .tagline { color: var(--muted); font-size: 12px; letter-spacing: .08em; }
+
+    /* ── Filter bar ── */
+    .filters {
+      display: flex;
+      gap: 10px;
+      padding: 28px 48px 0;
+      flex-wrap: wrap;
+    }
+    .filter-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      letter-spacing: .06em;
+      padding: 7px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all .22s ease;
+    }
+    .filter-btn:hover { border-color: var(--amber-dim); color: var(--text); }
+    .filter-btn.active {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: #0f0f0f;
+      font-weight: 500;
+    }
+
+    /* ── Gallery grid ── */
+    .gallery {
+      padding: 32px 48px 64px;
+      columns: 4 260px;
+      column-gap: 14px;
+    }
+    .gallery-item {
+      break-inside: avoid;
+      margin-bottom: 14px;
+      position: relative;
+      border-radius: var(--radius);
+      overflow: hidden;
+      cursor: pointer;
+      display: block;
+      transition: transform .3s ease;
+    }
+    .gallery-item:hover { transform: scale(1.015); }
+    .gallery-item img {
+      width: 100%;
+      display: block;
+      border-radius: var(--radius);
+      transition: filter .3s ease;
+    }
+    .gallery-item:hover img { filter: brightness(.55); }
+    .item-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 18px;
+      opacity: 0;
+      transition: opacity .3s ease;
+    }
+    .gallery-item:hover .item-overlay { opacity: 1; }
+    .item-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 18px;
+      font-weight: 400;
+      line-height: 1.2;
+      color: var(--text);
+    }
+    .item-cat {
+      font-size: 11px;
+      letter-spacing: .1em;
+      color: var(--amber);
+      margin-top: 4px;
+      text-transform: uppercase;
+    }
+
+    /* ── Lightbox ── */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.92);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .3s ease;
+      backdrop-filter: blur(6px);
+    }
+    .lightbox.open {
+      opacity: 1;
+      pointer-events: all;
+    }
+    .lb-inner {
+      position: relative;
+      max-width: 88vw;
+      max-height: 88vh;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    .lb-img-wrap {
+      position: relative;
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow: 0 40px 80px rgba(0,0,0,.7);
+    }
+    #lb-img {
+      max-width: 76vw;
+      max-height: 80vh;
+      width: auto;
+      height: auto;
+      display: block;
+      border-radius: 6px;
+      transform: scale(.94);
+      opacity: 0;
+      transition: transform .38s cubic-bezier(.22,1,.36,1), opacity .32s ease;
+    }
+    .lightbox.open #lb-img { transform: scale(1); opacity: 1; }
+    .lb-info {
+      position: absolute;
+      bottom: -52px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .lb-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 20px;
+      font-weight: 300;
+    }
+    .lb-count { color: var(--muted); font-size: 12px; letter-spacing: .06em; }
+    .lb-cat { color: var(--amber); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
+
+    /* ── Nav arrows ── */
+    .lb-arrow {
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.1);
+      color: var(--text);
+      width: 48px; height: 48px;
+      border-radius: 50%;
+      font-size: 20px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: background .2s ease, border-color .2s ease;
+      flex-shrink: 0;
+      z-index: 2;
+    }
+    .lb-arrow:hover { background: var(--amber); border-color: var(--amber); color: #0f0f0f; }
+
+    /* ── Close btn ── */
+    .lb-close {
+      position: fixed;
+      top: 24px; right: 32px;
+      background: transparent;
+      border: 1px solid rgba(255,255,255,.15);
+      color: var(--text);
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      font-size: 18px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: background .2s, border-color .2s;
+      z-index: 1001;
+    }
+    .lb-close:hover { background: rgba(255,255,255,.1); }
+
+    /* ── Hidden items ── */
+    .gallery-item.hidden { display: none; }
+
+    /* ── Empty state ── */
+    .empty {
+      display: none;
+      text-align: center;
+      padding: 80px 0;
+      color: var(--muted);
+      font-size: 14px;
+      width: 100%;
+    }
+    .empty.visible { display: block; }
+
+    /* ── Responsive ── */
+    @media (max-width: 768px) {
+      header { padding: 20px 20px; }
+      .filters { padding: 20px 20px 0; }
+      .gallery { padding: 20px 20px 48px; columns: 2 140px; column-gap: 10px; }
+      .lb-inner { max-width: 96vw; gap: 10px; }
+      #lb-img { max-width: 82vw; }
+      .lb-arrow { width: 38px; height: 38px; font-size: 16px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <a class="logo" href="#">Lu<span>m</span>ière</a>
+  <span class="tagline">Image Gallery — CodeAlpha Task 1</span>
+</header>
+
+<div class="filters" id="filters">
+  <button class="filter-btn active" data-cat="all">All</button>
+  <button class="filter-btn" data-cat="nature">Nature</button>
+  <button class="filter-btn" data-cat="architecture">Architecture</button>
+  <button class="filter-btn" data-cat="portrait">Portrait</button>
+  <button class="filter-btn" data-cat="abstract">Abstract</button>
+  <button class="filter-btn" data-cat="travel">Travel</button>
+</div>
+
+<div class="gallery" id="gallery">
+  <!-- Nature -->
+  <div class="gallery-item" data-cat="nature" data-title="Misty Peaks" data-index="0">
+    <img src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=700&auto=format" alt="Misty mountain peaks" loading="lazy" />
+    <div class="item-overlay">
+      <div class="item-title">Misty Peaks</div>
+      <div class="item-cat">Nature</div>
+    </div>
+  </div>
+  <div class="gallery-item" data-cat="architecture" data-title="Glass & Steel" data-index="1">
+    <img src="https://images.unsplash.com/photo-1486325212027-8081e485255e?w=700&auto=format" alt="Glass and steel building" loading="lazy" />
+    <div class="item-overlay">
+      <div class="item-title">Glass &amp; Steel</div>
+      <div class="item-cat">Architecture</div>
+    </div>
+  </div>
+  <div class="gallery-item" data-cat="portrait" data-title="Golden Light" data-index="2">
+    <img src="https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=700&auto=format" alt="Portrait in golden light" loading="lazy" />
+    <div class="item-overlay">
+      <div class="item-title">Golden Light</div>
+      <div class="item-cat">Portrait</div>
+    </div>
+  </div>
+  <div class="gallery-item" data-cat="abstract" data-title="Fluid Motion" data-index="3">
+    <img src="https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=700&auto=format" alt="Abstract fluid gradient" loading="lazy" />
+    <div class="item-overlay">
+      <div class="item-title">Fluid Motion</div>
+      <div class="item-cat">Abstract</div>
+    </div>
+  </div>
+  <div class="gallery-item" data-cat="travel" data-title="City at Dusk" data-index="4">
+    <img src="https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?w=700&auto=format" alt="City skyline at dusk" loading="lazy" />
+    <div class="item-overlay">
+      <div class="item-title">City at Dusk</div>
+      <div class="item-cat">Travel</div>
+    </div>
+  </div>
+  <div class="gallery-item" data-cat="nature" data-title="Forest Path" data-index="5">
+    <img src="https://images.unsplash.com/photo-1448375240586-882707db888b?w=700&auto=format" alt="Forest path" loading="lazy" />
+    <div class="item-overlay">
+      <div class="item-title">Forest Path</div>
+      <div class="item-cat">Nature</div>
+    </div>
+  </div>
+  <div class="gallery-item" data-cat="architecture" data-title="Spiral Staircase" data-index="6">
+    <img src="https://images.unsplash.com/photo-1520608760-eff2c44b4ab8?w=700&auto=format" alt="Spiral staircase" loading="lazy" />
+    <div class="item-overlay">
+      <div class="item-title">Spiral Staircase</div>
+      <div class="item-cat">Architecture</div>
+    </div>
+  </div>
+  <div class="gallery-item" data-cat="abstract" data-title="Neon Bloom" data-index="7">
+    <img src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=700&auto=format" alt="Neon abstract bloom" loading="lazy" />
+    <div class="item-overlay">
+      <div class="item-title">Neon Bloom</div>
+      <div class="item-cat">Abstract</div>
+    </div>
+  </div>
+  <div class="gallery-item" data-cat="travel" data-title="Desert Silence" data-index="8">
+    <img src="https://images.unsplash.com/photo-1509316785289-025f5b846b35?w=700&auto=format" alt="Desert landscape" loading="lazy" />
+    <div class="item-overlay">
+      <div class="item-title">Desert Silence</div>
+      <div class="item-cat">Travel</div>
+    </div>
+  </div>
+  <div class="gallery-item" data-cat="portrait" data-title="Deep Gaze" data-index="9">
+    <img src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=700&auto=format" alt="Close-up portrait" loading="lazy" />
+    <div class="item-overlay">
+      <div class="item-title">Deep Gaze</div>
+      <div class="item-cat">Portrait</div>
+    </div>
+  </div>
+  <div class="gallery-item" data-cat="nature" data-title="Ocean Horizon" data-index="10">
+    <img src="https://images.unsplash.com/photo-1505118380757-91f5f5632de0?w=700&auto=format" alt="Ocean horizon" loading="lazy" />
+    <div class="item-overlay">
+      <div class="item-title">Ocean Horizon</div>
+      <div class="item-cat">Nature</div>
+    </div>
+  </div>
+  <div class="gallery-item" data-cat="architecture" data-title="Bridge Lines" data-index="11">
+    <img src="https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?w=700&auto=format" alt="Bridge architecture" loading="lazy" />
+    <div class="item-overlay">
+      <div class="item-title">Bridge Lines</div>
+      <div class="item-cat">Architecture</div>
+    </div>
+  </div>
+
+  <div class="empty" id="empty">No photos in this category yet.</div>
+</div>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Image lightbox">
+  <button class="lb-close" id="lb-close" aria-label="Close lightbox">✕</button>
+  <button class="lb-arrow" id="lb-prev" aria-label="Previous image">&#8592;</button>
+  <div class="lb-inner">
+    <div class="lb-img-wrap">
+      <img id="lb-img" src="" alt="" />
+    </div>
+    <div class="lb-info">
+      <div>
+        <div class="lb-title" id="lb-title"></div>
+        <div class="lb-cat" id="lb-cat"></div>
+      </div>
+      <div class="lb-count" id="lb-count"></div>
+    </div>
+  </div>
+  <button class="lb-arrow" id="lb-next" aria-label="Next image">&#8594;</button>
+</div>
+
+<script>
+  const gallery   = document.getElementById('gallery');
+  const lightbox  = document.getElementById('lightbox');
+  const lbImg     = document.getElementById('lb-img');
+  const lbTitle   = document.getElementById('lb-title');
+  const lbCat     = document.getElementById('lb-cat');
+  const lbCount   = document.getElementById('lb-count');
+  const lbClose   = document.getElementById('lb-close');
+  const lbPrev    = document.getElementById('lb-prev');
+  const lbNext    = document.getElementById('lb-next');
+  const emptyEl   = document.getElementById('empty');
+
+  let visibleItems = [];
+  let currentIndex = 0;
+  let activeCat    = 'all';
+
+  // ── Gather all items ──
+  const allItems = Array.from(document.querySelectorAll('.gallery-item'));
+
+  // ── Filter ──
+  document.getElementById('filters').addEventListener('click', e => {
+    const btn = e.target.closest('.filter-btn');
+    if (!btn) return;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeCat = btn.dataset.cat;
+    filterGallery();
+  });
+
+  function filterGallery() {
+    visibleItems = [];
+    allItems.forEach(item => {
+      const match = activeCat === 'all' || item.dataset.cat === activeCat;
+      item.classList.toggle('hidden', !match);
+      if (match) visibleItems.push(item);
+    });
+    emptyEl.classList.toggle('visible', visibleItems.length === 0);
+  }
+
+  filterGallery(); // init
+
+  // ── Open lightbox ──
+  gallery.addEventListener('click', e => {
+    const item = e.target.closest('.gallery-item');
+    if (!item) return;
+    currentIndex = visibleItems.indexOf(item);
+    openLightbox(currentIndex);
+  });
+
+  function openLightbox(idx) {
+    const item = visibleItems[idx];
+    if (!item) return;
+    // reset animation
+    lbImg.style.opacity = '0';
+    lbImg.style.transform = 'scale(.94)';
+    lbImg.src = item.querySelector('img').src.replace('w=700', 'w=1400');
+    lbImg.alt = item.querySelector('img').alt;
+    lbTitle.textContent = item.dataset.title;
+    lbCat.textContent   = item.dataset.cat.toUpperCase();
+    lbCount.textContent = `${idx + 1} / ${visibleItems.length}`;
+    lightbox.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeLightbox() {
+    lightbox.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  lbClose.addEventListener('click', closeLightbox);
+  lightbox.addEventListener('click', e => { if (e.target === lightbox) closeLightbox(); });
+
+  lbPrev.addEventListener('click', () => {
+    currentIndex = (currentIndex - 1 + visibleItems.length) % visibleItems.length;
+    openLightbox(currentIndex);
+  });
+  lbNext.addEventListener('click', () => {
+    currentIndex = (currentIndex + 1) % visibleItems.length;
+    openLightbox(currentIndex);
+  });
+
+  // ── Keyboard ──
+  document.addEventListener('keydown', e => {
+    if (!lightbox.classList.contains('open')) return;
+    if (e.key === 'Escape')      closeLightbox();
+    if (e.key === 'ArrowLeft')   lbPrev.click();
+    if (e.key === 'ArrowRight')  lbNext.click();
+  });
+
+  // ── Touch / swipe ──
+  let touchStartX = 0;
+  lightbox.addEventListener('touchstart', e => { touchStartX = e.changedTouches[0].clientX; }, {passive:true});
+  lightbox.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(dx) > 50) dx < 0 ? lbNext.click() : lbPrev.click();
+  });
+</script>
+</body>
+</html>
